@@ -24,32 +24,6 @@
         nativeBuildInputs = [
           zigPackage
         ];
-        buildInputs = with pkgs; [
-          # Wayland support
-          wayland
-          wayland-protocols
-          libxkbcommon
-          # EGL/OpenGL support
-          libGL
-          mesa
-          # X11 fallback support
-          xorg.libX11
-          xorg.libXrandr
-          xorg.libXinerama
-          xorg.libXcursor
-          xorg.libXi
-        ];
-        LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath (with pkgs; [
-          wayland
-          libxkbcommon
-          libGL
-          mesa
-          xorg.libX11
-          xorg.libXrandr
-          xorg.libXinerama
-          xorg.libXcursor
-          xorg.libXi
-        ])}";
       };
       packages.default = pkgs.stdenv.mkDerivation {
         name = "dukezigem";
@@ -57,22 +31,9 @@
 
         XDG_CACHE_HOME = "${placeholder "out"}";
 
-        nativeBuildInputs = [zigPackage];
+        nativeBuildInputs = [zigPackage pkgs.patchelf];
         buildInputs = with pkgs; [
           raylib
-          # Wayland support
-          wayland
-          wayland-protocols
-          libxkbcommon
-          # EGL/OpenGL support
-          libGL
-          mesa
-          # X11 fallback support
-          xorg.libX11
-          xorg.libXrandr
-          xorg.libXinerama
-          xorg.libXcursor
-          xorg.libXi
         ];
         
         buildPhase = ''
@@ -82,6 +43,11 @@
         installPhase = ''
           ${zigPackage}/bin/zig build install --prefix $out
           rm -rf $out/zig # remove cache
+        '';
+        
+        # Fix the interpreter to use glibc instead of musl
+        postFixup = ''
+          patchelf --set-interpreter "$(cat $NIX_CC/nix-support/dynamic-linker)" $out/bin/dukezigem
         '';
       };
     });
